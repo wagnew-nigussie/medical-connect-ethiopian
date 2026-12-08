@@ -1,0 +1,193 @@
+.
+├── backend
+│   ├── Dockerfile
+│   ├── .env
+│   ├── .env.example
+│   ├── knexfile.js
+│   ├── migrations
+│   │   ├── 20260101000100_extensions.js
+│   │   ├── 20260101000200_reference.js
+│   │   ├── 20260101000300_users.js
+│   │   ├── 20260101000400_facilities.js
+│   │   ├── 20260101000500_doctors.js
+│   │   ├── 20260101000600_availability.js
+│   │   ├── 20260101000700_appointments.js
+│   │   ├── 20260101000800_notifications_reviews_complaints.js
+│   │   └── 20260101000900_audit_config_refresh.js
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── seeds
+│   │   ├── 01_reference.js
+│   │   ├── 02_users.js
+│   │   ├── 03_facilities_doctors.js
+│   │   └── 04_availability.js
+│   ├── src
+│   │   ├── app.js
+│   │   ├── config
+│   │   │   ├── constants.js
+│   │   │   ├── db.js
+│   │   │   ├── env.js
+│   │   │   └── fcm.js
+│   │   ├── controllers
+│   │   ├── docs
+│   │   │   └── swagger.js
+│   │   ├── jobs
+│   │   │   ├── index.js
+│   │   │   ├── pendingExpiry.js
+│   │   │   └── reminders.js
+│   │   ├── middleware
+│   │   │   ├── audit.js
+│   │   │   ├── auth.js
+│   │   │   ├── errorHandler.js
+│   │   │   ├── notFound.js
+│   │   │   ├── rateLimit.js
+│   │   │   ├── rbac.js
+│   │   │   └── validate.js
+│   │   ├── repositories
+│   │   ├── routes
+│   │   │   ├── admin.routes.js
+│   │   │   ├── auth.routes.js
+│   │   │   ├── complaints.routes.js
+│   │   │   ├── doctor.routes.js
+│   │   │   ├── facility.routes.js
+│   │   │   ├── notifications.routes.js
+│   │   │   ├── patient.routes.js
+│   │   │   ├── public.routes.js
+│   │   │   └── reference.routes.js
+│   │   ├── server.js
+│   │   ├── services
+│   │   ├── utils
+│   │   │   ├── apiError.js
+│   │   │   ├── asyncHandler.js
+│   │   │   ├── datetime.js
+│   │   │   ├── jwt.js
+│   │   │   ├── logger.js
+│   │   │   ├── pagination.js
+│   │   │   └── password.js
+│   │   └── validators
+│   └── tests
+│       ├── db
+│       │   ├── concurrency.test.js
+│       │   ├── constraints.test.js
+│       │   └── setup.js
+│       ├── integration
+│       └── unit
+├── docker-compose.yml
+├── docs
+│   ├── api
+│   │   ├── contract.md
+│   │   └── openapi.yaml
+│   ├── architecture.md
+│   ├── db
+│   │   ├── erd.md
+│   │   └── erd.png
+│   ├── decisions
+│   │   ├── ADR-001-state-management.md
+│   │   ├── ADR-002-migration-tool.md
+│   │   └── ADR-003-slot-strategy.md
+│   ├── PROJECT_PROGRESS.md
+│   └── traceability-matrix.md
+├── .github
+│   └── workflows
+│       ├── backend-ci.yml
+│       └── mobile-ci.yml
+├── mobile
+│   ├── analysis_options.yaml
+│   ├── android
+│   │   ├── app
+│   │   │   └── src
+│   │   │       └── main
+│   │   │           └── java
+│   │   │               └── io
+│   │   │                   └── flutter
+│   │   │                       └── plugins
+│   │   │                           └── GeneratedPluginRegistrant.java
+│   │   └── local.properties
+│   ├── assets
+│   ├── .flutter-plugins-dependencies
+│   ├── .gitignore
+│   ├── ios
+│   │   ├── Flutter
+│   │   │   ├── ephemeral
+│   │   │   │   ├── flutter_lldb_helper.py
+│   │   │   │   ├── flutter_lldbinit
+│   │   │   │   └── flutter_native_integration.env
+│   │   │   ├── flutter_export_environment.sh
+│   │   │   └── Generated.xcconfig
+│   │   └── Runner
+│   │       ├── GeneratedPluginRegistrant.h
+│   │       └── GeneratedPluginRegistrant.m
+│   ├── lib
+│   │   ├── app
+│   │   │   ├── app.dart
+│   │   │   ├── bindings.dart
+│   │   │   ├── middleware.dart
+│   │   │   └── routes.dart
+│   │   ├── core
+│   │   │   ├── constants
+│   │   │   │   ├── colors.dart
+│   │   │   │   ├── endpoints.dart
+│   │   │   │   ├── spacing.dart
+│   │   │   │   ├── text_styles.dart
+│   │   │   │   └── theme.dart
+│   │   │   ├── errors
+│   │   │   │   ├── app_exception.dart
+│   │   │   │   └── error_mapper.dart
+│   │   │   ├── network
+│   │   │   │   ├── api_result.dart
+│   │   │   │   ├── dio_client.dart
+│   │   │   │   └── interceptors.dart
+│   │   │   ├── storage
+│   │   │   │   └── secure_storage.dart
+│   │   │   ├── utils
+│   │   │   │   ├── date_utils.dart
+│   │   │   │   ├── eat_formatter.dart
+│   │   │   │   └── validators.dart
+│   │   │   └── widgets
+│   │   │       ├── app_text_field.dart
+│   │   │       ├── primary_button.dart
+│   │   │       └── state_view.dart
+│   │   ├── data
+│   │   │   ├── models
+│   │   │   ├── repositories
+│   │   │   └── services
+│   │   ├── l10n
+│   │   │   ├── am.arb
+│   │   │   └── en.arb
+│   │   ├── main.dart
+│   │   └── modules
+│   │       ├── appointments
+│   │       ├── auth
+│   │       │   ├── bindings
+│   │       │   ├── controllers
+│   │       │   ├── views
+│   │       │   └── widgets
+│   │       ├── booking
+│   │       ├── directory
+│   │       ├── doctor_dashboard
+│   │       ├── facility_admin
+│   │       ├── notifications
+│   │       └── sysadmin
+│   ├── medical_connect_ethiopia.iml
+│   ├── .metadata
+│   ├── pubspec.lock
+│   ├── pubspec.yaml
+│   ├── README.md
+│   ├── test
+│   │   ├── integration
+│   │   ├── unit
+│   │   ├── widget
+│   │   └── widget_test.dart
+│   └── web
+│       ├── favicon.png
+│       ├── icons
+│       │   ├── Icon-192.png
+│       │   ├── Icon-512.png
+│       │   ├── Icon-maskable-192.png
+│       │   └── Icon-maskable-512.png
+│       ├── index.html
+│       └── manifest.json
+├── PROJECT_STRUCTURE.txt
+└── README.md
+
+73 directories, 118 files

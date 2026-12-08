@@ -203,3 +203,8 @@ npm run seed -> Passed (Ran 4 seed files)
 npm test -> Passed (Test Suites: 2 passed, 2 total; Tests: 4 passed, 4 total)
 
 Next Task: Checkpoint verified Phase 3 changes in Git, then begin Phase 4 (Backend API / Auth / RBAC).
+Git Branch & Latest Commit: master at ef6b5d6 (chore(phase-3): verify DB constraints and SO-3 concurrency tests).
+
+Committed Changes: Initialized repository with .gitignore, docs/PROJECT_PROGRESS.md, backend/package.json, and verified Phase 3 DB tests (tests/db/setup.js, constraints.test.js, concurrency.test.js — 2/2 suites, 4/4 tests passed).
+
+Current Phase: Phase 3 — Database (Verified & Committed); ready to start Phase 4 (Backend API / Auth / RBAC).
