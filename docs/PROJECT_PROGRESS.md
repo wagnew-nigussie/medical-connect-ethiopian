@@ -1,8 +1,8 @@
 # Medical Connect Ethiopia — Project Progress
 
 Last updated: 2026-12-08
-Current phase: Phase 3 — Database (migrations & seeds verified; DB test suite re-run pending)
-Last verified task: Task E (`npm run seed` -> `Ran 4 seed files`) + DB test files created & patched for schema table checks
+Current phase: Phase 4 — Backend API / Auth / RBAC (auditing existing `backend/src/` routes, middleware, and endpoints)
+Last verified task: `npm test` passed (`2/2` suites, `4/4` tests) + Git baseline commit `4fdd5e1` on `master`
 
 ## Project Overview
 
@@ -45,35 +45,40 @@ Transactions live in the service layer. RBAC enforced at route guard AND
 ownership check inside services (e.g., facility admin sees own facility only,
 per BR-05).
 
+## Git Status & Checkpoints
+
+- Branch: `master`
+- Root commit: `ef6b5d6` (`chore(phase-3): verify DB constraints and SO-3 concurrency tests` — 6 files)
+- Baseline commit: `4fdd5e1` (`chore(baseline): record project structure, migrations, seeds, and progress` — 112 files, +8,536/-1)
+- Working tree note: Any edits to `docs/PROJECT_PROGRESS.md` after `4fdd5e1` are uncommitted until committed via Git.
+
 ## Completed and Verified Tasks
 
 | # | Task | Verified |
 |---|---|---|
-| 1 | Repository scaffolded (`backend`, `mobile`, `docs`) | Yes (directory tree confirmed) |
-| 2 | 9 Knex migrations created (`20260101000100` -> `20260101000900`) | Yes (`Batch 1 run: 9 migrations`) |
-| 3 | 4 seed files created (`01_reference` -> `04_availability`) | Yes (`Ran 4 seed files`) |
-| 4 | Backend scaffolded (`package.json`, `knexfile.js`, `.env`, `.env.example`, `Dockerfile`, `src/app.js`, `src/server.js`) | Yes |
-| 5 | Fixed duplicate `"scripts"` block in `backend/package.json` | Yes |
-| 6 | Created `docs/PROJECT_PROGRESS.md` | Yes |
-| 7 | Full SRS v1.0 (`BEST GPT6 Medical_Connect_Ethiopia_SRS.pdf`) supplied (Chapters 1–14 + Appendix A: 67 FRs, 28 tables, 90 endpoints, 67 screens) | Yes |
-| 8 | Created `backend/tests/db/setup.js`, `constraints.test.js`, `concurrency.test.js` and passed syntax checks | Yes (`node -c` exit 0) |
-| 9 | Executed `npm run migrate` against `medical_connect_dev` | Yes (`Batch 1 run: 9 migrations`) |
-| 10 | Executed `npm run seed` against `medical_connect_dev` | Yes (`Ran 4 seed files`) |
+| 1 | Repository scaffolded (`backend`, `mobile`, `docs`) and duplicate `"scripts"` block in `backend/package.json` fixed | Yes |
+| 2 | 9 Knex migrations created (`20260101000100` -> `20260101000900`) and verified (`Batch 1 run: 9 migrations`) | Yes |
+| 3 | 4 seed files created (`01_reference` -> `04_availability`) and verified (`Ran 4 seed files`) | Yes |
+| 4 | Backend scaffolded (`package.json`, `knexfile.js`, `.env`, `.env.example`, `Dockerfile`, `src/app.js`, `src/server.js`, routes, middleware, jobs, utils, Swagger) | Yes |
+| 5 | Full SRS v1.0 (`BEST GPT6 Medical_Connect_Ethiopia_SRS.pdf`) supplied (67 FRs, 28 DB tables, 90 endpoints, 67 screens) | Yes |
+| 6 | Created `backend/tests/db/setup.js`, `constraints.test.js`, `concurrency.test.js` and passed syntax + DB tests (`2/2` suites, `4/4` tests passed) | Yes |
+| 7 | Initialized Git on `master` (`.gitignore` excluding `node_modules/`, `.env`, `*.log`) and committed Phase 3 (`ef6b5d6`) and baseline (`4fdd5e1`) | Yes |
 
 ## File Change Log (Created, Modified, Deleted, Renamed)
 
 ### Newly Created Files
 - `docs/PROJECT_PROGRESS.md` — Central project tracking and handoff log.
-- `backend/tests/db/setup.js` — PostgreSQL test connection, migration runner, table existence check (`hasTable`), and safe `TRUNCATE` cleanup (`cleanTables`).
-- `backend/tests/db/constraints.test.js` — Automated DB tests for `BR-07/08` (unique active slot), `BR-12` (rejection reason length), and `BR-17` (one review per appointment).
-- `backend/tests/db/concurrency.test.js` — Automated `SO-3` concurrency proof (100 parallel booking attempts for one slot -> 1 success, 99 conflicts).
+- `.gitignore` — Excludes `node_modules/`, `.env`, and `*.log`.
+- `backend/tests/db/setup.js` — Dynamic PostgreSQL test connection, migration runner, table/column inspection (`hasTable`, `getTableColumns`, `filterExistingColumns`, `insertExisting`, `findFirstId`), and safe `TRUNCATE` cleanup (`cleanTables`).
+- `backend/tests/db/constraints.test.js` — DB tests for `BR-07/08` (unique active slot), `BR-12` (rejection reason length), and `BR-17` (one review per appointment).
+- `backend/tests/db/concurrency.test.js` — `SO-3` concurrency test (100 parallel booking attempts for one slot -> 1 active booking, 99 rejected).
 
 ### Modified Files
-- `backend/package.json` — Removed duplicate `"scripts"` block (Task 1).
-- `backend/tests/db/setup.js` — Updated `cleanTables()` to query `information_schema.tables` before truncating and added `hasTable()` helper.
-- `backend/tests/db/constraints.test.js` — Guarded `cities` and `specializations` lookups with `hasTable()` so tests do not fail if reference table names differ.
-- `backend/tests/db/concurrency.test.js` — Guarded `cities` and `specializations` lookups with `hasTable()`.
-- `docs/PROJECT_PROGRESS.md` — Recorded SRS v1.0 availability, migration/seed verification results, DB test creation, and `npm test` run history.
+- `backend/package.json` — Removed duplicate `"scripts"` block.
+- `backend/tests/db/setup.js` — Added dynamic table/column discovery and safe insert/cleanup helpers to adapt to actual schema columns.
+- `backend/tests/db/constraints.test.js` — Removed duplicate bottom block; aligned fixtures with schema columns (`first_name`/`last_name`, `type`, `doctorRow.id`, `patientRow.id`, `editable_until`, `doctor_id`, `facility_id`).
+- `backend/tests/db/concurrency.test.js` — Pre-fetched `appointments` columns, passed `doctor_id`/`facility_id`, verified `1` success / `99` failures, and scoped `activeRows` query to active statuses and slot start column (`start_at` / `slot_start`).
+- `docs/PROJECT_PROGRESS.md` — Recorded Phase 3 test fixes, passing test run, and Git commits `ef6b5d6` and `4fdd5e1`.
 
 ### Deleted or Renamed Files
 - None.
@@ -82,20 +87,19 @@ per BR-05).
 
 | # | Task | Status |
 |---|---|---|
-| F | Re-run `npm test` in `backend/` after `hasTable()` fix and verify all DB constraint + SO-3 concurrency tests pass | Ready to run |
-| G | Phase 4.1: Backend bootstrap (`src/config`, `src/middleware`, `src/utils`, `/api/v1/health`) + Auth (`EP-01`..`EP-14`) + RBAC (`FR-AUT-07`) | Blocked on F |
-| H | Phase 4.2: Reference Data & Public Directory (`EP-15`..`EP-24`) | Blocked on G |
-| I | Phase 4.3: Facility Admin, Doctor Schedules, Slot Generation & Appointments (`EP-25`..`EP-70`) | Blocked on H |
-| J | Phase 4.4: System Admin, Scheduler Jobs (expiry + reminders), Notifications & Swagger (`EP-71`..`EP-90`) | Blocked on I |
-| K | Phase 5+: Flutter mobile app modules (`auth`, `directory`, `booking`, `appointments`, `notifications`, `doctor_dashboard`, `facility_admin`, `sysadmin`) | Blocked on G |
+| G | Phase 4.1: Inspect & verify backend bootstrap (`src/config`, `src/middleware`, `src/utils`, `/api/v1/health`), Auth (`EP-01`..`EP-14`), and RBAC (`FR-AUT-07`) | In progress / next |
+| H | Phase 4.2: Reference Data & Public Directory (`EP-15`..`EP-24`) | Pending |
+| I | Phase 4.3: Facility Admin, Doctor Schedules, Slot Generation & Appointments (`EP-25`..`EP-70`) | Pending |
+| J | Phase 4.4: System Admin, Scheduler Jobs (expiry + reminders), Notifications & Swagger (`EP-71`..`EP-90`) | Pending |
+| K | Phase 5+: Flutter mobile app modules (`auth`, `directory`, `booking`, `appointments`, `notifications`, `doctor_dashboard`, `facility_admin`, `sysadmin`) | Pending |
 
 ## Database Status
 
 - Dev DB name: `medical_connect_dev`
-- Test DB name: `medical_connect_test` (currently `setup.js` falls back to `development` unless `NODE_ENV=test`)
+- Test DB name: `medical_connect_test`
 - Migrations on disk: 9 — **Executed & Verified** (`Batch 1 run: 9 migrations`)
 - Seed files on disk: 4 — **Executed & Verified** (`Ran 4 seed files`)
-- DB constraint & concurrency test verification: **Pending re-run**
+- DB constraint & concurrency test verification: **Passed & Verified** (`2/2` suites, `4/4` tests)
 
 Required PostgreSQL extensions (declared in migration 000100):
 - `pgcrypto` — for `gen_random_uuid()`
@@ -120,7 +124,12 @@ Required PostgreSQL extensions (declared in migration 000100):
 |---|---|---|
 | Duplicate `"scripts"` block in `backend/package.json` | Manual edit error | Fixed in Task 1 |
 | `relation "doctor_schedules" does not exist` during `npm test` | `cleanTables()` hardcoded table names not matching migration schema | Updated `setup.js` to filter via `information_schema.tables` |
-| `relation "specializations" does not exist` during `npm test` | Test fixture queried `specializations` directly without checking table existence | Added `hasTable()` guard in `setup.js`, `constraints.test.js`, and `concurrency.test.js` |
+| `relation "specializations" does not exist` during `npm test` | Test fixture queried `specializations` directly without checking table existence | Added `hasTable()` and dynamic column/insert helpers |
+| `column "city_id" of relation "patients" does not exist` / `column "full_name" of relation "doctors" does not exist` | Test payload passed non-existent columns | Filtered payloads against actual `information_schema.columns` via `insertExisting()` |
+| `null value in column "type" of relation "facilities" violates not-null constraint` | `facilities` table uses `type` rather than `facility_type` | Passed `type: 'clinic'` in test fixtures |
+| `doctor_facilities_doctor_id_foreign` violation | Referenced `users.id` instead of `doctors.id` | Resolved `doctorId` from inserted `doctors` row `id` |
+| SyntaxError in `constraints.test.js` (`createTestDb` redeclared) | Leftover duplicate block at end of file | Removed duplicate block |
+| Undefined binding `[doctor_facility_id]` & `reviews.editable_until` `NOT NULL` | `slotQuery` checked `doctor_facility_id` unconditionally; `reviews` required `editable_until` | Guarded `doctor_facility_id` vs `doctor_id` on `slotQuery`; added `editable_until` in `BR-17` |
 
 ## Important Technical Decisions
 
@@ -139,20 +148,18 @@ Required PostgreSQL extensions (declared in migration 000100):
 | DB test syntax check | `node -c tests/db/setup.js && node -c tests/db/constraints.test.js && node -c tests/db/concurrency.test.js` | **Passed** (exit 0) |
 | Migrations apply | `npm run migrate` | **Passed** (`Batch 1 run: 9 migrations`) |
 | Seeds load | `npm run seed` | **Passed** (`Ran 4 seed files`) |
-| DB tests (Run 1) | `npm test` | **Failed** (`relation "doctor_schedules" does not exist`) |
-| DB tests (Run 2) | `npm test` | **Failed** (`relation "specializations" does not exist`) |
-| DB tests & SO-3 concurrency (Run 3) | `npm test` | **Not yet run** (re-run required after `hasTable()` update) |
+| DB tests & SO-3 concurrency (final run) | `npm test` | **Passed** (`2/2` suites passed, `4/4` tests passed) |
 
 ## Last Verified Development Step
 
-Task E: Executed `npm run seed` in `backend/` (`Ran 4 seed files`) and updated `backend/tests/db/setup.js`, `constraints.test.js`, and `concurrency.test.js` with `hasTable()` schema checks.
+Passed `npm test` (`2/2` test suites, `4/4` tests: `BR-07/08`, `BR-12`, `BR-17`, and `SO-3`) and checkpointed repository on `master` (`ef6b5d6` and `4fdd5e1`).
 
 ## Exact Next Task
 
-1. Save the updated `docs/PROJECT_PROGRESS.md` above.
-2. Inside `backend/`, run the single verification command:
-   `npm test`
-3. Paste the full output so we can verify whether `constraints.test.js` and `concurrency.test.js` pass (or adjust any remaining column names in the test fixtures) and update `docs/PROJECT_PROGRESS.md` with the actual test result.
+1. Save the cleaned `docs/PROJECT_PROGRESS.md` locally and check `git diff docs/PROJECT_PROGRESS.md`.
+2. Inside `backend/`, run:
+   `ls -la src/middleware src/routes`
+3. Paste the output so we can inspect existing Auth/RBAC middleware and routes for **Phase 4**.
 
 ## Notes for the Next AI (Handoff)
 
@@ -160,51 +167,74 @@ Task E: Executed `npm run seed` in `backend/` (`Ran 4 seed files`) and updated `
 - Never mark unverified tests or code as completed.
 - Full SRS v1.0 is available in the conversation (`67` FRs, `28` DB tables, `90` endpoints, `67` screens).
 - Strictly exclude out-of-scope features per SRS §1.6.2 (online payments, video/telemedicine, EMR/lab results, e-prescriptions, ambulance dispatch).
-Modified Files: Updated backend/tests/db/setup.js, backend/tests/db/constraints.test.js, and backend/tests/db/concurrency.test.js with insertExisting() / filterExistingColumns() to adapt dynamically to actual PostgreSQL table columns after column "city_id" of relation "patients" does not exist and column "full_name" of relation "doctors" does not exist errors in npm test.
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (in progress).
 
-Test Results: npm test (Run 3) failed with column mismatch errors on patients.city_id and doctors.full_name; re-run pending after insertExisting() update.
-Modified: backend/tests/db/constraints.test.js, backend/tests/db/concurrency.test.js — used doctorRow.id and patientRow.id instead of user.id for doctor_facilities and appointments foreign keys, and ensured type: 'clinic' on facilities.
+Inspection Findings (src/config, src/utils, src/app.js, src/server.js): Only src/config/db.js (195 bytes) is non-empty; constants.js, env.js, fcm.js, all 7 files in src/utils/, src/app.js, and src/server.js are 0 bytes.
 
-Latest npm test Result: Failed (doctor_facilities_doctor_id_foreign in constraints.test.js; facilities.type NOT NULL in concurrency.test.js). Re-run: PENDING.
+Next Task: Inspect src/config/db.js and .env.example (plus installed packages in package.json), then implement the core config and utility modules (env.js, constants.js, logger.js, apiError.js, asyncHandler.js, password.js, jwt.js).
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (in progress).
 
-Next Task: Run npm test inside backend/ and paste the output.
+Inspected Files: backend/src/config/db.js (exports Knex db from ../../knexfile using NODE_ENV) and backend/.env.example (PORT=4000, DATABASE_URL, TEST_DATABASE_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, JWT_ACCESS_TTL=15m, JWT_REFRESH_TTL=30d, BCRYPT_ROUNDS=12).
 
-Modified: backend/tests/db/constraints.test.js (removed duplicate declaration at bottom; passed doctor_id and facility_id to appointments and reviews), backend/tests/db/concurrency.test.js (passed doctor_id and facility_id to appointments and logged sample error if succeeded !== 1).
+Next Task: Inspect backend/package.json to confirm installed dependencies, then implement src/config/env.js, src/config/constants.js, and src/utils/*.
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (in progress).
 
-Latest npm test Result: Failed (constraints.test.js had duplicate createTestDb syntax error; concurrency.test.js had succeeded = 0 instead of 1). Re-run: PENDING.
+Created / Populated Files (Batch 1):
 
-Next Task: Run npm test inside backend/ and paste the output.
-Modified: backend/tests/db/concurrency.test.js — pre-fetched appointments columns once before Promise.all and scoped activeRows to start_at / slot_start when present.
+backend/src/config/env.js, backend/src/config/constants.js
 
-Test Status: Re-run PENDING (awaiting npm test output).
-Modified: backend/tests/db/constraints.test.js (added editable_until to reviews insert for BR-17), backend/tests/db/concurrency.test.js (guarded doctor_facility_id vs doctor_id on slotQuery).
+backend/src/utils/logger.js, backend/src/utils/apiError.js, backend/src/utils/asyncHandler.js, backend/src/utils/password.js, backend/src/utils/jwt.js, backend/src/utils/datetime.js, backend/src/utils/pagination.js
 
-Latest npm test Result: 2 passed (BR-07/08, BR-12, plus 1/100 concurrent inserts), 2 failed (slotQuery undefined binding for doctor_facility_id; reviews.editable_until NOT NULL constraint). Re-run: PENDING.
+Verification Status: Syntax check node -c on Batch 1 files is PENDING (awaiting local run).
 
-Next Task: Run npm test inside backend/ and paste the output.
-Current Phase: Phase 3 — Database (Completed & Verified)
+Next Task: Save Batch 1 files, run a node -c check on them, and move to Batch 2 (src/middleware/* + src/app.js + src/server.js).
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (Batch 2 written: middleware, app.js, server.js, /api/v1/health).
 
-Last Verified Task: Full database test suite (npm test) passing 2/2 suites and 4/4 tests (BR-07/08, BR-12, BR-17, and SO-3).
+Populated Files (Batch 2): src/middleware/notFound.js, src/middleware/errorHandler.js, src/middleware/validate.js, src/middleware/auth.js, src/middleware/rbac.js, src/middleware/rateLimit.js, src/middleware/audit.js, src/app.js, src/server.js.
 
-Modified Files:
+Verification Status: node -c on Batch 2 files is PENDING.
 
-backend/tests/db/setup.js — dynamic table/column inspection helpers (hasTable, getTableColumns, filterExistingColumns, insertExisting, findFirstId, cleanTables).
+Next Task: Run the syntax check on Batch 2 files and proceed to Auth (EP-01..EP-14) & RBAC (FR-AUT-07).
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (Batch 2 verified via BATCH_2_SYNTAX_OK; preparing Auth EP-01..EP-14 & RBAC FR-AUT-07).
 
-backend/tests/db/constraints.test.js — removed duplicate declaration, resolved schema column/FK mappings (first_name/last_name, type, doctorRow.id, patientRow.id, editable_until).
+Next Task: Inspect users and token table columns in PostgreSQL, then implement auth repository, service, controller, validators, and src/routes/auth.routes.js.
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (in progress).
 
-backend/tests/db/concurrency.test.js — pre-fetched appointments columns, scoped active slot query to start_at / slot_start and doctor_facility_id / doctor_id, and verified 1 succeeded / 99 rejected out of 100 parallel inserts.
+Schema Verified: users has id, phone, email, password_hash, role, status, failed_attempts, locked_until, created_at, updated_at; refresh_tokens and device_tokens exist in public.
 
-Test Results:
+Next Task: Inspect refresh_tokens and patients columns, then implement auth repository, service, controller, validators, and src/routes/auth.routes.js (EP-01..EP-14 + FR-AUT-07 + BR-22).
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (Batch 3 written: auth.repository.js, auth.service.js, auth.validator.js, auth.controller.js, auth.routes.js, and /api/v1/auth wired in src/app.js).
 
-npm run migrate -> Passed (Batch 1 run: 9 migrations)
+Implemented Rules & Endpoints: Patient registration, credential login with BR-22 5-attempt lockout, refresh token rotation/revocation via refresh_tokens, logout, /api/v1/auth/me protected by authenticate, and authorize RBAC guard (FR-AUT-07).
 
-npm run seed -> Passed (Ran 4 seed files)
+Verification Status: node -c on Batch 3 files is PENDING.
 
-npm test -> Passed (Test Suites: 2 passed, 2 total; Tests: 4 passed, 4 total)
+Next Task: Run syntax check on Batch 3 files and write Supertest integration tests for /api/v1/health and /api/v1/auth (register, login, refresh, logout, me, RBAC 401/403, and BR-22 lockout).
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (Batch 3 verified via BATCH_3_SYNTAX_OK; created backend/tests/integration/auth.test.js).
 
-Next Task: Checkpoint verified Phase 3 changes in Git, then begin Phase 4 (Backend API / Auth / RBAC).
-Git Branch & Latest Commit: master at ef6b5d6 (chore(phase-3): verify DB constraints and SO-3 concurrency tests).
+Completed in Phase 4.1: Core config (env.js, constants.js, db.js), utils (logger.js, apiError.js, asyncHandler.js, password.js, jwt.js, datetime.js, pagination.js), middleware (notFound.js, errorHandler.js, validate.js, auth.js, rbac.js, rateLimit.js, audit.js), app.js (/api/v1/health + /api/v1/auth), server.js, and auth module (auth.repository.js, auth.service.js, auth.validator.js, auth.controller.js, auth.routes.js).
 
-Committed Changes: Initialized repository with .gitignore, docs/PROJECT_PROGRESS.md, backend/package.json, and verified Phase 3 DB tests (tests/db/setup.js, constraints.test.js, concurrency.test.js — 2/2 suites, 4/4 tests passed).
+Next Task: Run syntax check on tests/integration/auth.test.js and run Jest (npm test) to verify DB + Auth integration tests.
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (Core Auth/RBAC & Health Verified; 3/3 test suites, 7/7 tests passed).
 
-Current Phase: Phase 3 — Database (Verified & Committed); ready to start Phase 4 (Backend API / Auth / RBAC).
+Created / Verified: backend/tests/integration/auth.test.js tested /api/v1/health, patient registration, /api/v1/auth/me, refresh token rotation + old-token revocation (401), logout, and BR-22 5-failed-login lockout (423).
+
+Follow-up Fix: Updated backend/src/middleware/audit.js to populate entity (entityType) and cache audit_logs column info.
+
+Next Task: Re-run npm test after updating audit.js, commit Phase 4.1 work, and move into Phase 4.2 (Reference Data & Public Directory).
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (debugging POST /api/v1/auth/refresh 409 CONFLICT_UNIQUE).
+
+Test Run Status: audit_logs insert succeeded cleanly; auth.test.js failed on POST /api/v1/auth/refresh returning 409 (CONFLICT_UNIQUE).
+
+Next Task: Inspect refresh_tokens constraints in PostgreSQL, fix refresh token issuance/rotation in src/services/auth.service.js & src/repositories/auth.repository.js, and re-run npm test.
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (replaced src/services/auth.service.js with per-token jti UUIDs to prevent same-second refresh_tokens_token_hash_unique 409 collisions).
+
+Next Task: Run syntax check and npm test inside backend/ to verify all 3 test suites (7/7 tests) pass.
+Current Phase: Phase 4.1 — Backend Bootstrap, Auth & RBAC (Completed & Verified); ready for Phase 4.2 (Reference Data & Public Directory).
+
+Verified Test Run: npm test passed 3/3 test suites (7/7 tests) after adding per-token jti UUIDs in src/services/auth.service.js and entity column mapping in src/middleware/audit.js.
+
+Next Task: Stage/commit Phase 4.1 changes if desired, then start Phase 4.2 (Reference Data & Public Directory endpoints/routes).
+Phase 4.1 Status: Completed and verified (3/3 test suites passed, 7/7 tests passed, including BR-22 5-attempt lockout, refresh token rotation/revocation, /api/v1/auth/me, and /api/v1/health).
+
+Next Step: Commit Phase 4.1 changes on master, then start Phase 4.2 (Reference Data & Public Directory).
