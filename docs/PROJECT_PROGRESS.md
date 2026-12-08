@@ -238,3 +238,33 @@ Next Task: Stage/commit Phase 4.1 changes if desired, then start Phase 4.2 (Refe
 Phase 4.1 Status: Completed and verified (3/3 test suites passed, 7/7 tests passed, including BR-22 5-attempt lockout, refresh token rotation/revocation, /api/v1/auth/me, and /api/v1/health).
 
 Next Step: Commit Phase 4.1 changes on master, then start Phase 4.2 (Reference Data & Public Directory).
+Phase 4.1 Status: Committed at 35647b7 (feat(phase-4.1): implement backend bootstrap, auth, RBAC, and integration tests). All 3 test suites (7/7 tests) verified.
+
+Current Phase: Ready for Phase 4.2 — Reference Data & Public Directory.
+Current Phase: Phase 4.2 — Reference Data & Public Directory (schema discovery in progress).
+
+Tables Verified: regions, cities, specialties, departments, services, facilities, doctors, doctor_facilities, doctor_availability, doctor_time_off, reviews.
+
+Next Task: Inspect column lists on regions, cities, specialties, facilities, and doctors, then write the Phase 4.2 repository, service, validator, controller, and routes.
+
+Current Phase: Phase 4.2 — Reference Data & Public Directory (Batch 4 written: directory.repository.js, directory.service.js, directory.validator.js, directory.controller.js, directory.routes.js, and mounted in src/app.js).
+
+Endpoints Added: GET /api/v1/regions, GET /api/v1/cities, GET /api/v1/specialties, GET /api/v1/facilities, GET /api/v1/facilities/:id, GET /api/v1/doctors, GET /api/v1/doctors/:id.
+
+Next Task: Run syntax check on Batch 4 files and run npm test.
+Current Phase: Phase 4.2 — Reference Data & Public Directory (Batch 4 syntax verified; created backend/tests/integration/directory.test.js).
+
+Endpoints Covered: GET /api/v1/regions, GET /api/v1/cities, GET /api/v1/specialties, GET /api/v1/facilities, GET /api/v1/facilities/:id, GET /api/v1/doctors, GET /api/v1/doctors/:id.
+
+Next Task: Run syntax check on tests/integration/directory.test.js and run npm test to verify all test suites pass.
+Current Phase: Phase 4.2 — Reference Data & Public Directory (fixing UUID validation in src/validators/directory.validator.js).
+
+Root Cause: regions, cities, specialties, facilities, and doctors use UUID IDs; directory.validator.js checked .isInt({ min: 1 }), returning 400 VALIDATION_ERROR.
+
+Next Task: Replace src/validators/directory.validator.js, run syntax check + npm test, and verify all 4 test suites (9/9 tests) pass.
+Current Phase: Phase 4.2 — Reference Data & Public Directory (updating tests/integration/directory.test.js 404 check to use a valid non-existent UUID).
+
+Next Task: Run syntax check and npm test inside backend/ to verify all 4 test suites (9/9 tests) pass.
+Phase 4.2 Status: Implemented and verified (4/4 test suites passed, 9/9 tests passed); UUID validation in src/validators/directory.validator.js and UUID 404 test in tests/integration/directory.test.js confirmed.
+
+Next Step: Commit Phase 4.2 changes on master and move into the next backend phase (slot discovery / appointment booking & management)
