@@ -268,3 +268,28 @@ Next Task: Run syntax check and npm test inside backend/ to verify all 4 test su
 Phase 4.2 Status: Implemented and verified (4/4 test suites passed, 9/9 tests passed); UUID validation in src/validators/directory.validator.js and UUID 404 test in tests/integration/directory.test.js confirmed.
 
 Next Step: Commit Phase 4.2 changes on master and move into the next backend phase (slot discovery / appointment booking & management)
+Phase 4.2 Status: Committed at e18484e (feat(phase-4.2): implement reference data, public directory, and integration tests).
+
+Current Phase: Moving to Phase 4.3 — Doctor Availability, Slot Discovery & Appointment Booking.
+Current Phase: Phase 4.3 — Slot Discovery & Appointment Booking (Batch 5 written: appointments.repository.js, appointments.service.js, appointments.validator.js, appointments.controller.js, appointments.routes.js, and mounted in src/app.js).
+
+Endpoints Added: GET /api/v1/appointments/slots, GET /api/v1/appointments, POST /api/v1/appointments, GET /api/v1/appointments/:id, PATCH /api/v1/appointments/:id/confirm, PATCH /api/v1/appointments/:id/cancel, PATCH /api/v1/appointments/:id/complete.
+
+Next Task: Run syntax check on Batch 5 files and add tests/integration/appointments.test.js.
+Current Phase: Phase 4.3 — Slot Discovery & Appointment Booking (Batch 5 syntax verified; created backend/tests/integration/appointments.test.js).
+
+Next Task: Run syntax check on tests/integration/appointments.test.js and run npm test to verify all test suites pass.
+Current Phase: Phase 4.3 — Slot Discovery & Appointment Booking (fixed direct function imports for auth and rbac middleware in src/routes/appointments.routes.js).
+
+Next Task: Run syntax check on src/routes/appointments.routes.js and tests/integration/appointments.test.js, then run npm test.Current Phase: Phase 4.3 — Slot Discovery & Appointment Booking (fixed patients.user_id primary key references in src/repositories/appointments.repository.js).
+
+Next Task: Run syntax check and npm test inside backend/ to verify all 5 test suites pass.
+Current Phase: Phase 4.3 — Slot Discovery & Appointment Booking (added fallback first_name and last_name in findPatientIdByUserId inside src/repositories/appointments.repository.js).
+
+Next Task: Run syntax check and npm test inside backend/ to verify all 5 test suites pass.
+Current Phase: Phase 4.3 — Slot Discovery & Appointment Booking (aligned status transition with appointment_status enum 'approved').
+
+Next Task: Run syntax check and npm test inside backend/ to verify all 5 test suites pass.
+Phase 4.3 Status: Implemented and verified (5/5 test suites passed, 10/10 tests passed); patients.user_id PK, fallback patient profile creation, and appointment_status enum 'approved' confirmed.
+
+Next Step: Commit Phase 4.3 changes on master and inspect any remaining tables/routes needed for the next phase (e.g., reject, reschedule, reviews, notifications, or admin/facility workflows).

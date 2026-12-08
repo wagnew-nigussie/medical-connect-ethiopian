@@ -7,6 +7,7 @@ const env = require('./config/env');
 const { apiRateLimiter } = require('./middleware/rateLimit');
 const authRoutes = require('./routes/auth.routes');
 const directoryRoutes = require('./routes/directory.routes');
+const appointmentsRoutes = require('./routes/appointments.routes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -41,6 +42,7 @@ app.get('/api/v1/health', async (_req, res, next) => {
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1', directoryRoutes);
+app.use('/api/v1/appointments', appointmentsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
