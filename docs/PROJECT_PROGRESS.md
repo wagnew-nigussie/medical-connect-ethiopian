@@ -39,7 +39,7 @@ Monorepo:
 - backend/    Express API (config, utils, middleware, routes, controllers,
               services, repositories, validators, jobs, docs/swagger.js,
               app.js, server.js, migrations/, seeds/, tests/)
-- mobile/     Flutter app (scaffolded; module contents not yet inspected)
+- - mobile/     Flutter app — skeleton only (24 files). No modules/ folder, no data/ folder yet.
 - .github/workflows/ backend-ci.yml, mobile-ci.yml
 - Root        docker-compose.yml, README.md, PROJECT_STRUCTURE.txt, .gitignore
 
@@ -120,7 +120,7 @@ Deleted or renamed in this session: none.
 | # | Task | Status |
 |---|---|---|
 | 1 | Commit this rewritten PROJECT_PROGRESS.md | Next |
-| 2 | Phase 5.1: inspect mobile/lib/modules/* content | Pending |
+| 2 | Phase 5.1: create mobile/lib/modules/ feature folders | Pending |
 | 3 | Phase 5.2: implement Flutter auth module | Pending |
 | 4 | Phase 5.3: directory + booking + appointments modules | Pending |
 | 5 | Phase 5.4: notifications, doctor_dashboard, facility_admin, sysadmin | Pending |
@@ -240,3 +240,9 @@ Deleted or renamed in this session: none.
 
 - Modified: docs/PROJECT_PROGRESS.md (this rewrite)
 - Next: commit this file; then begin Phase 5
+### 2026-12-09 — Task 7: verified mobile/lib is skeleton only
+
+- Commands: git status, git commit eecbb24, find mobile/lib -type f | sort
+- Finding: mobile/lib/modules/ and mobile/lib/data/ do NOT exist
+- Updated: architecture line + pending task 2
+- Next: Phase 5.2 — create modules/ tree + auth feature
