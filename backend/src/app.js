@@ -8,6 +8,9 @@ const { apiRateLimiter } = require('./middleware/rateLimit');
 const authRoutes = require('./routes/auth.routes');
 const directoryRoutes = require('./routes/directory.routes');
 const appointmentsRoutes = require('./routes/appointments.routes');
+const reviewsRoutes = require('./routes/reviews.routes');
+const complaintsRoutes = require('./routes/complaints.routes');
+const notificationsRoutes = require('./routes/notifications.routes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -43,6 +46,9 @@ app.get('/api/v1/health', async (_req, res, next) => {
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1', directoryRoutes);
 app.use('/api/v1/appointments', appointmentsRoutes);
+app.use('/api/v1/reviews', reviewsRoutes);
+app.use('/api/v1/complaints', complaintsRoutes);
+app.use('/api/v1/notifications', notificationsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

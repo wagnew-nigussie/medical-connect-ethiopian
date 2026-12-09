@@ -1,0 +1,11 @@
+const express = require('express');
+const authenticate = require('../middleware/auth');
+const validate = require('../middleware/validate');
+const { notificationIdParamValidator, listNotificationsValidator } = require('../validators/notifications.validator');
+const notificationsController = require('../controllers/notifications.controller');
+const router = express.Router();
+router.use(authenticate);
+router.get('/', listNotificationsValidator, validate, notificationsController.list);
+router.patch('/read-all', notificationsController.markAllRead);
+router.patch('/:id/read', notificationIdParamValidator, validate, notificationsController.markRead);
+module.exports = router;

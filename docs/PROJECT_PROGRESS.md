@@ -317,3 +317,22 @@ Next Task: Commit Batch 6A (appointments extended lifecycle and tests) or start 
 Phase 4.4 (Batch 6A) Completed: Extended appointments lifecycle (PATCH /:id/reject, PATCH /:id/no-show, POST /:id/reschedule) and verified all 5 test suites (11/11 tests passing).
 
 Next Milestone: Phase 4.4 (Batch 6B) — reviews, complaints, and notifications APIs.
+Current Phase: Phase 4.4 (Batch 6B) — Reviews, Complaints & Notifications APIs.
+Phase 4.4 (Batch 6B) Status: Implemented reviews, complaints, and notifications modules, wired /api/v1 routes in src/app.js, and found empty 0-byte src/routes/notifications.routes.js causing TypeError.
+Next Task: Run feedback_notifications.test.js after writing src/routes/notifications.routes.js.
+
+Phase 4.4 (Batch 6B) Enum Fix: Replaced admin role checks and test seed with sysadmin to match PostgreSQL user_role enum.
+
+Phase 4.4 (Batch 6B) Schema Alignment: Updated complaints repo/service to use body column and sysadmin role, and seeded patients row for appointments FK in feedback_notifications.test.js.
+
+Phase 4.4 (Batch 6B) Test Fix: Bound patientUser to users row and patientProfile to patients row for appointments.patient_id FK.
+
+Phase 4.4 (Batch 6B) Fix: Mapped complaints.body column and returned patientProfile in feedback_notifications.test.js.
+
+Phase 4.4 (Batch 6B) Direct Fix: Replaced complaints description with body and destructured patientProfile in feedback_notifications.test.js.
+
+Phase 4.4 (Batch 6B) Syntax Fix: Repaired truncated metadata object in complaints.service.js.
+
+Phase 4.4 (Batch 6B) Clean Rewrite: Restored complaints.repository.js body column insert and returned patientProfile in seedBaseEntities.
+
+Phase 4.4 (Batch 6B) Resolved: patients table uses user_id as primary key, so appointments.patient_id now references patientProfile.user_id.
