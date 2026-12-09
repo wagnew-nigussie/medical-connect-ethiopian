@@ -2,8 +2,10 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const swaggerUi = require('swagger-ui-express');
 const db = require('./config/db');
 const env = require('./config/env');
+const swaggerSpec = require('./docs/swagger');
 const { apiRateLimiter } = require('./middleware/rateLimit');
 const authRoutes = require('./routes/auth.routes');
 const directoryRoutes = require('./routes/directory.routes');
@@ -11,6 +13,7 @@ const appointmentsRoutes = require('./routes/appointments.routes');
 const reviewsRoutes = require('./routes/reviews.routes');
 const complaintsRoutes = require('./routes/complaints.routes');
 const notificationsRoutes = require('./routes/notifications.routes');
+const adminRoutes = require('./routes/admin.routes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -49,6 +52,8 @@ app.use('/api/v1/appointments', appointmentsRoutes);
 app.use('/api/v1/reviews', reviewsRoutes);
 app.use('/api/v1/complaints', complaintsRoutes);
 app.use('/api/v1/notifications', notificationsRoutes);
+app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use(notFound);
 app.use(errorHandler);
