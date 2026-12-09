@@ -3,6 +3,7 @@ const {
   ensureMigrations,
   getTableColumns,
   findFirstId,
+  ensureReferenceData,
   insertExisting,
   cleanTables,
   closeTestDb,
@@ -24,6 +25,7 @@ describe('SO-3: Slot Booking Concurrency (100 parallel requests)', () => {
   beforeAll(async () => {
     db = createTestDb();
     await ensureMigrations(db);
+    await ensureReferenceData(db);
   });
 
   afterAll(async () => {
@@ -48,6 +50,7 @@ describe('SO-3: Slot Booking Concurrency (100 parallel requests)', () => {
   test('allows exactly 1 active booking out of 100 concurrent attempts for one slot', async () => {
     const cityId = await findFirstId(db, ['cities', 'locations']);
     const specId = await findFirstId(db, [
+      'specialties',
       'specializations',
       'specialty_types',
       'reference_items',

@@ -14,6 +14,31 @@ const listUsersValidator = [
   query('limit').optional().isInt({ min: 1, max: 100 }),
 ];
 
+const listFacilitiesValidator = [
+  query('status').optional().isIn(['pending', 'verified', 'rejected', 'suspended']),
+  query('page').optional().isInt({ min: 1 }),
+  query('limit').optional().isInt({ min: 1, max: 100 }),
+];
+
+const listDoctorsValidator = [
+  query('status')
+    .optional()
+    .isIn(['pending', 'verified', 'rejected', 'suspended']),
+  query('page').optional().isInt({ min: 1 }),
+  query('limit').optional().isInt({ min: 1, max: 100 }),
+];
+
+const createReferenceValidator = [
+  body('type').isIn(['region', 'city', 'specialty']),
+  body('name').isString().trim().notEmpty().isLength({ max: 120 }),
+  body('regionId').optional({ nullable: true }).isUUID(),
+];
+
+const paginationValidator = [
+  query('page').optional().isInt({ min: 1 }),
+  query('limit').optional().isInt({ min: 1, max: 100 }),
+];
+
 const updateUserStatusValidator = [
   ...idParamValidator,
   body('status')
@@ -35,4 +60,8 @@ module.exports = {
   listUsersValidator,
   updateUserStatusValidator,
   verificationDecisionValidator,
+  listFacilitiesValidator,
+  listDoctorsValidator,
+  createReferenceValidator,
+  paginationValidator,
 };

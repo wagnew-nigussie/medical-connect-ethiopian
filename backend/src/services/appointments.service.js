@@ -144,13 +144,29 @@ async function listAppointments(currentUser, query) {
   };
 }
 
-function assertParticipant(currentUser, appt) {
-  if (currentUser.role === 'admin') return;
+async function isFacilityAdminFor(user, facilityId) {
+  if (user.role !== 'facility_admin') return false;
+  const row = await db('facility_administrators')
+    .where({ user_id: user.id, facility_id: facilityId })
+    .first();
+  return Boolean(row);
+}
+
+async function assertParticipant(currentUser, appt) {
+  if (currentUser.role === 'sysadmin') return;
   const isPatient = appt.patient_user_id === currentUser.id;
   const isDoctor = appt.doctor_user_id === currentUser.id;
-  if (!isPatient && !isDoctor) {
+  const isFacilityAdmin = await isFacilityAdminFor(currentUser, appt.facility_id);
+  if (!isPatient && !isDoctor && !isFacilityAdmin) {
     throw ApiError.forbidden('You do not have access to this appointment', 'FORBIDDEN_APPOINTMENT');
   }
+}
+
+async function assertCanDecide(currentUser, appt) {
+  if (currentUser.role === 'sysadmin') return;
+  if (currentUser.role === 'doctor' && appt.doctor_user_id === currentUser.id) return;
+  if (await isFacilityAdminFor(currentUser, appt.facility_id)) return;
+  throw ApiError.forbidden('Only the assigned doctor or facility administrator can decide this appointment', 'FORBIDDEN_ACTION');
 }
 
 async function getAppointmentById(currentUser, id) {
@@ -158,7 +174,7 @@ async function getAppointmentById(currentUser, id) {
   if (!appt) {
     throw ApiError.notFound('Appointment not found', 'APPOINTMENT_NOT_FOUND');
   }
-  assertParticipant(currentUser, appt);
+  await assertParticipant(currentUser, appt);
   return appt;
 }
 
@@ -167,13 +183,10 @@ async function confirmAppointment(currentUser, id, ipAddress) {
   if (!appt) {
     throw ApiError.notFound('Appointment not found', 'APPOINTMENT_NOT_FOUND');
   }
-  if (currentUser.role !== 'admin' && appt.doctor_user_id !== currentUser.id) {
-    throw ApiError.forbidden('Only the assigned doctor can approve this appointment', 'FORBIDDEN_ACTION');
-  }
+  await assertCanDecide(currentUser, appt);
   if (appt.status !== 'pending') {
     throw ApiError.conflict(`Cannot approve appointment in ${appt.status} state`, 'INVALID_TRANSITION');
   }
-
   const updated = await db.transaction(async (trx) =>
     apptRepo.updateAppointmentStatus(
       trx,
@@ -208,9 +221,7 @@ async function rejectAppointment(currentUser, id, reason, ipAddress) {
   if (!appt) {
     throw ApiError.notFound('Appointment not found', 'APPOINTMENT_NOT_FOUND');
   }
-  if (currentUser.role !== 'admin' && appt.doctor_user_id !== currentUser.id) {
-    throw ApiError.forbidden('Only the assigned doctor can reject this appointment', 'FORBIDDEN_ACTION');
-  }
+  await assertCanDecide(currentUser, appt);
   if (appt.status !== 'pending') {
     throw ApiError.conflict(`Cannot reject appointment in ${appt.status} state`, 'INVALID_TRANSITION');
   }
@@ -292,9 +303,7 @@ async function completeAppointment(currentUser, id, ipAddress) {
   if (!appt) {
     throw ApiError.notFound('Appointment not found', 'APPOINTMENT_NOT_FOUND');
   }
-  if (currentUser.role !== 'admin' && appt.doctor_user_id !== currentUser.id) {
-    throw ApiError.forbidden('Only the assigned doctor can complete this appointment', 'FORBIDDEN_ACTION');
-  }
+  await assertCanDecide(currentUser, appt);
   if (appt.status !== 'approved') {
     throw ApiError.conflict(`Cannot complete appointment in ${appt.status} state`, 'INVALID_TRANSITION');
   }
@@ -332,9 +341,7 @@ async function markNoShow(currentUser, id, ipAddress) {
   if (!appt) {
     throw ApiError.notFound('Appointment not found', 'APPOINTMENT_NOT_FOUND');
   }
-  if (currentUser.role !== 'admin' && appt.doctor_user_id !== currentUser.id) {
-    throw ApiError.forbidden('Only the assigned doctor can mark no-show', 'FORBIDDEN_ACTION');
-  }
+  await assertCanDecide(currentUser, appt);
   if (appt.status !== 'approved') {
     throw ApiError.conflict(`Cannot mark no-show in ${appt.status} state`, 'INVALID_TRANSITION');
   }

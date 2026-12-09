@@ -96,10 +96,70 @@ async function verifyFacility(currentUser, id, { status, note }, ipAddress) {
   return updated;
 }
 
+async function listFacilities(query) {
+  const pagination = parsePagination(query);
+  const { items, total } = await adminRepo.listFacilities({
+    status: query.status,
+    limit: pagination.limit,
+    offset: pagination.offset,
+  });
+  return { items, meta: buildPaginatedMeta(total, pagination) };
+}
+
+async function listDoctors(query) {
+  const pagination = parsePagination(query);
+  const { items, total } = await adminRepo.listDoctors({
+    status: query.status,
+    limit: pagination.limit,
+    offset: pagination.offset,
+  });
+  return { items, meta: buildPaginatedMeta(total, pagination) };
+}
+
+async function createReference(currentUser, { type, name, regionId }, ipAddress) {
+  let created;
+  if (type === 'region') {
+    created = await adminRepo.createRegion(name);
+  } else if (type === 'city') {
+    if (!regionId) {
+      throw ApiError.badRequest('regionId is required when creating a city', null, 'REGION_REQUIRED');
+    }
+    created = await adminRepo.createCity({ name, regionId });
+  } else if (type === 'specialty') {
+    created = await adminRepo.createSpecialty(name);
+  } else {
+    throw ApiError.badRequest('type must be one of: region, city, specialty', null, 'INVALID_REFERENCE_TYPE');
+  }
+
+  await writeAuditLog({
+    actorUserId: currentUser.id,
+    action: 'ADMIN_REFERENCE_CREATE',
+    entityType: 'reference',
+    entityId: created.id,
+    metadata: { type, name },
+    ipAddress,
+  });
+
+  return created;
+}
+
+async function listAuditLogs(query) {
+  const pagination = parsePagination(query);
+  const { items, total } = await adminRepo.listAuditLogs({
+    limit: pagination.limit,
+    offset: pagination.offset,
+  });
+  return { items, meta: buildPaginatedMeta(total, pagination) };
+}
+
 module.exports = {
   getOverview,
   listUsers,
   updateUserStatus,
   verifyDoctor,
   verifyFacility,
+  listFacilities,
+  listDoctors,
+  createReference,
+  listAuditLogs,
 };

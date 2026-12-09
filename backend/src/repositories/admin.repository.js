@@ -77,6 +77,74 @@ async function findFacilityById(id, trx = db) {
   return trx('facilities').where({ id }).first();
 }
 
+async function listFacilities({ status, limit, offset }) {
+  const base = db('facilities as f')
+    .leftJoin('cities as c', 'f.city_id', 'c.id')
+    .select(
+      'f.id',
+      'f.name',
+      'f.type',
+      'f.address',
+      'f.phone',
+      'f.status',
+      'f.created_at',
+      'c.name as city_name'
+    );
+
+  if (status) base.where('f.status', status);
+  const countRow = await base.clone().clearSelect().count('* as total').first();
+  const items = await base.orderBy('f.created_at', 'desc').limit(limit).offset(offset);
+  return { items, total: Number(countRow?.total || 0) };
+}
+
+async function listDoctors({ status, limit, offset }) {
+  const base = db('doctors as d')
+    .leftJoin('specialties as s', 'd.specialty_id', 's.id')
+    .leftJoin('users as u', 'd.user_id', 'u.id')
+    .select(
+      'd.id',
+      'd.first_name',
+      'd.last_name',
+      'd.license_no',
+      'd.verification_status',
+      'd.created_at',
+      's.name as specialty_name',
+      'u.phone',
+      'u.email'
+    );
+
+  if (status) base.where('d.verification_status', status);
+  const countRow = await base.clone().clearSelect().count('* as total').first();
+  const items = await base.orderBy('d.created_at', 'desc').limit(limit).offset(offset);
+  return { items, total: Number(countRow?.total || 0) };
+}
+
+async function createRegion(name) {
+  const [created] = await db('regions').insert({ name }).returning('*');
+  return created;
+}
+
+async function createCity({ name, regionId }) {
+  const [created] = await db('cities')
+    .insert({ name, region_id: regionId })
+    .returning('*');
+  return created;
+}
+
+async function createSpecialty(name) {
+  const [created] = await db('specialties').insert({ name }).returning('*');
+  return created;
+}
+
+async function listAuditLogs({ limit, offset }) {
+  const base = db('audit_logs as l')
+    .leftJoin('users as u', 'l.actor_id', 'u.id')
+    .select('l.*', 'u.phone as actor_phone', 'u.role as actor_role');
+  const countRow = await base.clone().clearSelect().count('* as total').first();
+  const items = await base.orderBy('l.created_at', 'desc').limit(limit).offset(offset);
+  return { items, total: Number(countRow?.total || 0) };
+}
+
 async function updateFacilityVerification(trx, id, { status, adminId }) {
   const [updated] = await trx('facilities')
     .where({ id })
@@ -99,4 +167,10 @@ module.exports = {
   updateDoctorVerification,
   findFacilityById,
   updateFacilityVerification,
+  listFacilities,
+  listDoctors,
+  createRegion,
+  createCity,
+  createSpecialty,
+  listAuditLogs,
 };

@@ -11,6 +11,11 @@ async function getAuditColumns() {
   return cachedAuditColumns;
 }
 
+/**
+ * Persist an audit event. The audit table has evolved across migrations, so we
+ * map the logical fields onto whichever concrete columns exist rather than
+ * assuming a single schema.
+ */
 async function writeAuditLog({
   actorUserId = null,
   action,
@@ -33,17 +38,24 @@ async function writeAuditLog({
     }
 
     const row = {};
-    if ('actor_user_id' in columns) row.actor_user_id = actorUserId;
+    if ('actor_id' in columns) row.actor_id = actorUserId;
+    else if ('actor_user_id' in columns) row.actor_user_id = actorUserId;
     else if ('user_id' in columns) row.user_id = actorUserId;
+
     if ('action' in columns) row.action = action;
     if ('entity' in columns) row.entity = entityType;
     if ('entity_type' in columns) row.entity_type = entityType;
     else if ('resource_type' in columns) row.resource_type = entityType;
+
     if ('entity_id' in columns) row.entity_id = entityId ? String(entityId) : null;
     else if ('resource_id' in columns) row.resource_id = entityId ? String(entityId) : null;
-    if ('metadata' in columns) row.metadata = metadata ? JSON.stringify(metadata) : null;
+
+    if ('meta' in columns) row.meta = metadata ? JSON.stringify(metadata) : '{}';
+    else if ('metadata' in columns) row.metadata = metadata ? JSON.stringify(metadata) : null;
     else if ('details' in columns) row.details = metadata ? JSON.stringify(metadata) : null;
-    if ('ip_address' in columns) row.ip_address = ipAddress;
+
+    if ('ip' in columns) row.ip = ipAddress;
+    else if ('ip_address' in columns) row.ip_address = ipAddress;
 
     if (Object.keys(row).length > 0) {
       await db('audit_logs').insert(row);

@@ -1,7 +1,7 @@
 const env = require('../config/env');
 
 const LEVELS = { error: 0, warn: 1, info: 2, debug: 3 };
-const currentLevel = LEVELS[env.nodeEnv === 'production' ? 'info' : 'debug'] ?? LEVELS.info;
+const currentLevel = LEVELS[env.logLevel] ?? LEVELS.info;
 
 function write(level, msg, meta) {
   if ((LEVELS[level] ?? 2) > currentLevel) return;

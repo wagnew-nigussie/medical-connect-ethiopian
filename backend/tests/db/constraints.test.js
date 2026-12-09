@@ -2,6 +2,7 @@ const {
   createTestDb,
   ensureMigrations,
   findFirstId,
+  ensureReferenceData,
   insertExisting,
   cleanTables,
   closeTestDb,
@@ -13,6 +14,7 @@ describe('PostgreSQL Constraints & Business Rules (Phase 3)', () => {
   beforeAll(async () => {
     db = createTestDb();
     await ensureMigrations(db);
+    await ensureReferenceData(db);
   });
 
   afterAll(async () => {
@@ -37,6 +39,7 @@ describe('PostgreSQL Constraints & Business Rules (Phase 3)', () => {
   async function seedBaseFixture() {
     const cityId = await findFirstId(db, ['cities', 'locations']);
     const specId = await findFirstId(db, [
+      'specialties',
       'specializations',
       'specialty_types',
       'reference_items',

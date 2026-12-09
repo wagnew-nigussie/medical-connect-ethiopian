@@ -18,6 +18,29 @@ async function ensureMigrations(db) {
   await db.migrate.latest();
 }
 
+async function ensureReferenceData(db) {
+  if (await hasTable(db, 'regions')) {
+    let region = await db('regions').where({ name: 'Test Region' }).first();
+    if (!region) {
+      [region] = await db('regions').insert({ name: 'Test Region' }).returning('*');
+    }
+
+    if (await hasTable(db, 'cities')) {
+      const city = await db('cities').where({ name: 'Test City' }).first();
+      if (!city) {
+        await db('cities').insert({ name: 'Test City', region_id: region.id });
+      }
+    }
+  }
+
+  if (await hasTable(db, 'specialties')) {
+    const specialty = await db('specialties').where({ name: 'General Practice' }).first();
+    if (!specialty) {
+      await db('specialties').insert({ name: 'General Practice' });
+    }
+  }
+}
+
 async function hasTable(db, tableName) {
   const row = await db('information_schema.tables')
     .select('table_name')
@@ -87,6 +110,7 @@ async function closeTestDb(db) {
 module.exports = {
   createTestDb,
   ensureMigrations,
+  ensureReferenceData,
   hasTable,
   getTableColumns,
   filterExistingColumns,

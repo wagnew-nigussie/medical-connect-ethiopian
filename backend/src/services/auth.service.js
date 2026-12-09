@@ -1,9 +1,12 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
+const env = require('../config/env');
+const logger = require('../utils/logger');
 const {
   MAX_FAILED_LOGINS,
   LOCKOUT_MINUTES,
+  PASSWORD_RESET_PURPOSE,
 } = require('../config/constants');
 const ApiError = require('../utils/apiError');
 const { hashPassword, verifyPassword } = require('../utils/password');
@@ -231,10 +234,172 @@ async function getCurrentUser(userId) {
   return sanitizeUser(user);
 }
 
+async function getProfile(userId) {
+  const profile = await authRepo.getProfile(userId);
+  if (!profile) {
+    throw ApiError.notFound('User not found', 'USER_NOT_FOUND');
+  }
+  return {
+    user: sanitizeUser(profile.user),
+    patient: profile.patient,
+    doctor: profile.doctor,
+    facility: profile.facility,
+  };
+}
+
+async function updateProfile(userId, payload, ipAddress) {
+  if (!payload || Object.keys(payload).length === 0) {
+    throw ApiError.badRequest('At least one profile field is required', null, 'EMPTY_UPDATE');
+  }
+
+  const profile = await db.transaction(async (trx) =>
+    authRepo.updateProfile(userId, payload, trx)
+  );
+
+  await writeAuditLog({
+    actorUserId: userId,
+    action: 'PROFILE_UPDATE',
+    entityType: 'users',
+    entityId: userId,
+    metadata: { fields: Object.keys(payload) },
+    ipAddress,
+  });
+
+  return getProfile(userId).then((fresh) => fresh || profile);
+}
+
+function generateOtpCode() {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+function hashOtp(code) {
+  return crypto.createHash('sha256').update(String(code)).digest('hex');
+}
+
+async function forgotPassword({ identifier }, ipAddress) {
+  const user = await authRepo.findUserByIdentifier(identifier);
+
+  // Never reveal whether an account exists (avoids user enumeration).
+  if (!user) {
+    return { sent: true };
+  }
+
+  const code = generateOtpCode();
+  const expiresAt = new Date(
+    Date.now() + env.otpTtlMinutes * 60 * 1000
+  ).toISOString();
+
+  await authRepo.createOtpCode({
+    userId: user.id,
+    purpose: PASSWORD_RESET_PURPOSE,
+    codeHash: hashOtp(code),
+    expiresAt,
+  });
+
+  // In a real deployment this is delivered by SMS/e-mail. In development the
+  // code is returned (and logged) so the flow can be exercised end-to-end.
+  if (env.exposeOtpInResponse) {
+    logger.info('Password reset code generated', { userId: user.id, code });
+  }
+
+  await writeAuditLog({
+    actorUserId: user.id,
+    action: 'AUTH_FORGOT_PASSWORD',
+    entityType: 'users',
+    entityId: user.id,
+    metadata: {},
+    ipAddress,
+  });
+
+  return {
+    sent: true,
+    ...(env.exposeOtpInResponse ? { devCode: code } : {}),
+  };
+}
+
+async function resetPassword({ identifier, code, newPassword }, ipAddress) {
+  const user = await authRepo.findUserByIdentifier(identifier);
+  if (!user) {
+    throw ApiError.badRequest('Invalid or expired reset code', null, 'INVALID_RESET_CODE');
+  }
+
+  const otp = await authRepo.findLatestOtpCode(user.id, PASSWORD_RESET_PURPOSE);
+  if (!otp) {
+    throw ApiError.badRequest('Invalid or expired reset code', null, 'INVALID_RESET_CODE');
+  }
+
+  if (new Date(otp.expires_at) <= new Date()) {
+    throw ApiError.badRequest('Reset code has expired', null, 'RESET_CODE_EXPIRED');
+  }
+
+  if (Number(otp.attempts) >= 5) {
+    throw ApiError.badRequest('Too many invalid attempts', null, 'RESET_CODE_LOCKED');
+  }
+
+  if (otp.code_hash !== hashOtp(code)) {
+    await authRepo.incrementOtpAttempts(otp.id);
+    throw ApiError.badRequest('Invalid reset code', null, 'INVALID_RESET_CODE');
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+
+  await db.transaction(async (trx) => {
+    await authRepo.consumeOtpCode(otp.id, trx);
+    await authRepo.updatePassword(user.id, passwordHash, trx);
+    await authRepo.revokeAllUserRefreshTokens(user.id);
+  });
+
+  await writeAuditLog({
+    actorUserId: user.id,
+    action: 'AUTH_RESET_PASSWORD',
+    entityType: 'users',
+    entityId: user.id,
+    metadata: {},
+    ipAddress,
+  });
+
+  return { reset: true };
+}
+
+async function changePassword(currentUser, { currentPassword, newPassword }, ipAddress) {
+  const user = await authRepo.findUserById(currentUser.id);
+  if (!user) {
+    throw ApiError.notFound('User not found', 'USER_NOT_FOUND');
+  }
+
+  const valid = await verifyPassword(currentPassword, user.password_hash);
+  if (!valid) {
+    throw ApiError.unauthorized('Current password is incorrect', 'INVALID_CURRENT_PASSWORD');
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+
+  await db.transaction(async (trx) => {
+    await authRepo.updatePassword(user.id, passwordHash, trx);
+    await authRepo.revokeAllUserRefreshTokens(user.id);
+  });
+
+  await writeAuditLog({
+    actorUserId: user.id,
+    action: 'AUTH_CHANGE_PASSWORD',
+    entityType: 'users',
+    entityId: user.id,
+    metadata: {},
+    ipAddress,
+  });
+
+  return { changed: true };
+}
+
 module.exports = {
   registerPatient,
   login,
   refreshSession,
   logout,
   getCurrentUser,
+  getProfile,
+  updateProfile,
+  forgotPassword,
+  resetPassword,
+  changePassword,
 };

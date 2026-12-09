@@ -124,6 +124,15 @@ async function listAppointments({ role, userId, status, limit, offset }) {
   } else if (role === 'doctor') {
     const doctor = await db('doctors').select('id').where('user_id', userId).first();
     baseQuery.where('a.doctor_id', doctor ? doctor.id : '00000000-0000-0000-0000-000000000000');
+  } else if (role === 'facility_admin') {
+    const admin = await db('facility_administrators')
+      .select('facility_id')
+      .where('user_id', userId)
+      .first();
+    baseQuery.where(
+      'a.facility_id',
+      admin ? admin.facility_id : '00000000-0000-0000-0000-000000000000'
+    );
   }
 
   if (status) {
