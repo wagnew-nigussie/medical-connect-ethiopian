@@ -203,6 +203,49 @@ async function confirmAppointment(currentUser, id, ipAddress) {
   return updated;
 }
 
+async function rejectAppointment(currentUser, id, reason, ipAddress) {
+  const appt = await apptRepo.findAppointmentById(id);
+  if (!appt) {
+    throw ApiError.notFound('Appointment not found', 'APPOINTMENT_NOT_FOUND');
+  }
+  if (currentUser.role !== 'admin' && appt.doctor_user_id !== currentUser.id) {
+    throw ApiError.forbidden('Only the assigned doctor can reject this appointment', 'FORBIDDEN_ACTION');
+  }
+  if (appt.status !== 'pending') {
+    throw ApiError.conflict(`Cannot reject appointment in ${appt.status} state`, 'INVALID_TRANSITION');
+  }
+
+  const updated = await db.transaction(async (trx) =>
+    apptRepo.updateAppointmentStatus(
+      trx,
+      id,
+      {
+        status: 'rejected',
+        rejection_reason: reason || null,
+        decided_at: trx.fn.now(),
+        decided_by: currentUser.id,
+      },
+      {
+        fromStatus: appt.status,
+        toStatus: 'rejected',
+        changedBy: currentUser.id,
+        reason: reason || 'Rejected by doctor',
+      }
+    )
+  );
+
+  await writeAuditLog({
+    actorUserId: currentUser.id,
+    action: 'APPOINTMENT_REJECT',
+    entityType: 'appointments',
+    entityId: id,
+    metadata: { reason: reason || null },
+    ipAddress,
+  });
+
+  return updated;
+}
+
 async function cancelAppointment(currentUser, id, reason, ipAddress) {
   const appt = await apptRepo.findAppointmentById(id);
   if (!appt) {
@@ -210,7 +253,7 @@ async function cancelAppointment(currentUser, id, reason, ipAddress) {
   }
   assertParticipant(currentUser, appt);
 
-  if (['cancelled', 'rejected', 'completed', 'expired'].includes(appt.status)) {
+  if (['cancelled', 'rejected', 'completed', 'expired', 'no_show'].includes(appt.status)) {
     throw ApiError.conflict(`Cannot cancel appointment in ${appt.status} state`, 'INVALID_TRANSITION');
   }
 
@@ -284,12 +327,136 @@ async function completeAppointment(currentUser, id, ipAddress) {
   return updated;
 }
 
+async function markNoShow(currentUser, id, ipAddress) {
+  const appt = await apptRepo.findAppointmentById(id);
+  if (!appt) {
+    throw ApiError.notFound('Appointment not found', 'APPOINTMENT_NOT_FOUND');
+  }
+  if (currentUser.role !== 'admin' && appt.doctor_user_id !== currentUser.id) {
+    throw ApiError.forbidden('Only the assigned doctor can mark no-show', 'FORBIDDEN_ACTION');
+  }
+  if (appt.status !== 'approved') {
+    throw ApiError.conflict(`Cannot mark no-show in ${appt.status} state`, 'INVALID_TRANSITION');
+  }
+
+  const updated = await db.transaction(async (trx) =>
+    apptRepo.updateAppointmentStatus(
+      trx,
+      id,
+      { status: 'no_show' },
+      {
+        fromStatus: appt.status,
+        toStatus: 'no_show',
+        changedBy: currentUser.id,
+        reason: 'Marked no-show by doctor',
+      }
+    )
+  );
+
+  await writeAuditLog({
+    actorUserId: currentUser.id,
+    action: 'APPOINTMENT_NO_SHOW',
+    entityType: 'appointments',
+    entityId: id,
+    ipAddress,
+  });
+
+  return updated;
+}
+
+async function rescheduleAppointment(currentUser, id, payload, ipAddress) {
+  const existing = await apptRepo.findAppointmentById(id);
+  if (!existing) {
+    throw ApiError.notFound('Appointment not found', 'APPOINTMENT_NOT_FOUND');
+  }
+  assertParticipant(currentUser, existing);
+
+  if (!['pending', 'approved'].includes(existing.status)) {
+    throw ApiError.conflict(`Cannot reschedule appointment in ${existing.status} state`, 'INVALID_TRANSITION');
+  }
+
+  const startDate = new Date(payload.slotStart);
+  const endDate = new Date(payload.slotEnd);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate <= startDate) {
+    throw ApiError.badRequest('slotEnd must be after slotStart', null, 'INVALID_SLOT_RANGE');
+  }
+
+  const targetFacilityId = payload.facilityId || existing.facility_id;
+  const linked = await apptRepo.isDoctorLinkedToFacility(existing.doctor_id, targetFacilityId);
+  if (!linked) {
+    throw ApiError.badRequest('Doctor is not assigned to this facility', null, 'DOCTOR_FACILITY_MISMATCH');
+  }
+
+  const result = await db.transaction(async (trx) => {
+    await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [`appt:${existing.doctor_id}`]);
+
+    const overlaps = await apptRepo.getBookedAppointmentsOverlapping(
+      existing.doctor_id,
+      startDate.toISOString(),
+      endDate.toISOString(),
+      trx,
+      existing.id
+    );
+    if (overlaps.length > 0) {
+      throw ApiError.conflict('Requested reschedule slot is already booked', 'SLOT_CONFLICT');
+    }
+
+    await apptRepo.updateAppointmentStatus(
+      trx,
+      existing.id,
+      {
+        status: 'cancelled',
+        cancellation_reason: payload.reason || 'Rescheduled',
+        cancelled_by_reason_text: payload.reason || 'Rescheduled',
+      },
+      {
+        fromStatus: existing.status,
+        toStatus: 'cancelled',
+        changedBy: currentUser.id,
+        reason: payload.reason || 'Rescheduled to new slot',
+      }
+    );
+
+    const nextAppt = await apptRepo.createAppointmentWithHistory(
+      trx,
+      {
+        patientId: existing.patient_id,
+        doctorId: existing.doctor_id,
+        facilityId: targetFacilityId,
+        slotStart: startDate.toISOString(),
+        slotEnd: endDate.toISOString(),
+        status: 'pending',
+        reasonForVisit: payload.reasonForVisit || existing.reason_for_visit,
+        rescheduleOf: existing.id,
+        rescheduleCount: (Number(existing.reschedule_count) || 0) + 1,
+      },
+      currentUser.id
+    );
+
+    return nextAppt;
+  });
+
+  await writeAuditLog({
+    actorUserId: currentUser.id,
+    action: 'APPOINTMENT_RESCHEDULE',
+    entityType: 'appointments',
+    entityId: result.id,
+    metadata: { previousAppointmentId: existing.id, slotStart: result.slot_start },
+    ipAddress,
+  });
+
+  return result;
+}
+
 module.exports = {
   getAvailableSlots,
   createAppointment,
   listAppointments,
   getAppointmentById,
   confirmAppointment,
+  rejectAppointment,
   cancelAppointment,
   completeAppointment,
+  markNoShow,
+  rescheduleAppointment,
 };

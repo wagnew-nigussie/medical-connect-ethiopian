@@ -26,6 +26,16 @@ const confirm = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data });
 });
 
+const reject = asyncHandler(async (req, res) => {
+  const data = await appointmentsService.rejectAppointment(
+    req.user,
+    req.params.id,
+    req.body?.reason,
+    req.ip
+  );
+  res.status(200).json({ success: true, data });
+});
+
 const cancel = asyncHandler(async (req, res) => {
   const data = await appointmentsService.cancelAppointment(
     req.user,
@@ -41,12 +51,30 @@ const complete = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data });
 });
 
+const noShow = asyncHandler(async (req, res) => {
+  const data = await appointmentsService.markNoShow(req.user, req.params.id, req.ip);
+  res.status(200).json({ success: true, data });
+});
+
+const reschedule = asyncHandler(async (req, res) => {
+  const data = await appointmentsService.rescheduleAppointment(
+    req.user,
+    req.params.id,
+    req.body,
+    req.ip
+  );
+  res.status(201).json({ success: true, data });
+});
+
 module.exports = {
   slots,
   create,
   list,
   getById,
   confirm,
+  reject,
   cancel,
   complete,
+  noShow,
+  reschedule,
 };

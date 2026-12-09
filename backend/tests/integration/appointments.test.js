@@ -17,7 +17,7 @@ function makeAccessToken(user) {
   );
 }
 
-describe('Phase 4.3: Slot Discovery & Appointments Integration', () => {
+describe('Phase 4.3 & 4.4: Slot Discovery & Appointment Lifecycle Integration', () => {
   beforeEach(async () => {
     await cleanTables(db, [
       'refresh_tokens',
@@ -42,7 +42,7 @@ describe('Phase 4.3: Slot Discovery & Appointments Integration', () => {
     await db.destroy();
   });
 
-  test('computes available slots, prevents double booking (409), enforces RBAC, and transitions status', async () => {
+  async function seedClinicFixtures() {
     const [region] = await db('regions').insert({ name: 'Amhara' }).returning('*');
     const [city] = await db('cities')
       .insert({ name: 'Woldia', region_id: region.id })
@@ -108,6 +108,12 @@ describe('Phase 4.3: Slot Discovery & Appointments Integration', () => {
         status: 'active',
       })
       .returning('*');
+
+    return { facility, doctorUser, doctor, patientAUser, patientBUser };
+  }
+
+  test('computes available slots, prevents double booking (409), enforces RBAC, and transitions status', async () => {
+    const { facility, doctorUser, doctor, patientAUser, patientBUser } = await seedClinicFixtures();
 
     // 2026-12-14 is a Monday (UTC weekday 1)
     const testDate = '2026-12-14';
@@ -191,5 +197,102 @@ describe('Phase 4.3: Slot Discovery & Appointments Integration', () => {
       .set('Authorization', `Bearer ${doctorToken}`);
     expect(completeRes.status).toBe(200);
     expect(completeRes.body.data.status).toBe('completed');
+  });
+
+  test('supports reject, no-show, and rescheduling with status history', async () => {
+    const { facility, doctorUser, doctor, patientAUser } = await seedClinicFixtures();
+    const patientAToken = makeAccessToken(patientAUser);
+    const doctorToken = makeAccessToken(doctorUser);
+
+    // 1. Reject a pending appointment
+    const bookRejectRes = await request(app)
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${patientAToken}`)
+      .send({
+        doctorId: doctor.id,
+        facilityId: facility.id,
+        slotStart: '2026-12-15T09:00:00.000Z',
+        slotEnd: '2026-12-15T09:30:00.000Z',
+        reasonForVisit: 'Consultation',
+      });
+    expect(bookRejectRes.status).toBe(201);
+    const rejectId = bookRejectRes.body.data.id;
+
+    const rejectRes = await request(app)
+      .patch(`/api/v1/appointments/${rejectId}/reject`)
+      .set('Authorization', `Bearer ${doctorToken}`)
+      .send({ reason: 'Emergency surgery' });
+    expect(rejectRes.status).toBe(200);
+    expect(rejectRes.body.data.status).toBe('rejected');
+    expect(rejectRes.body.data.rejection_reason).toBe('Emergency surgery');
+
+    // 2. Mark an approved appointment as no_show, and confirm rescheduling from no_show is blocked (409)
+    const bookNoShowRes = await request(app)
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${patientAToken}`)
+      .send({
+        doctorId: doctor.id,
+        facilityId: facility.id,
+        slotStart: '2026-12-15T10:00:00.000Z',
+        slotEnd: '2026-12-15T10:30:00.000Z',
+        reasonForVisit: 'Follow-up',
+      });
+    expect(bookNoShowRes.status).toBe(201);
+    const noShowId = bookNoShowRes.body.data.id;
+
+    await request(app)
+      .patch(`/api/v1/appointments/${noShowId}/confirm`)
+      .set('Authorization', `Bearer ${doctorToken}`);
+
+    const noShowRes = await request(app)
+      .patch(`/api/v1/appointments/${noShowId}/no-show`)
+      .set('Authorization', `Bearer ${doctorToken}`);
+    expect(noShowRes.status).toBe(200);
+    expect(noShowRes.body.data.status).toBe('no_show');
+
+    const invalidReschedule = await request(app)
+      .post(`/api/v1/appointments/${noShowId}/reschedule`)
+      .set('Authorization', `Bearer ${patientAToken}`)
+      .send({
+        slotStart: '2026-12-15T10:30:00.000Z',
+        slotEnd: '2026-12-15T11:00:00.000Z',
+      });
+    expect(invalidReschedule.status).toBe(409);
+
+    // 3. Reschedule an approved appointment into a new slot
+    const bookReschedRes = await request(app)
+      .post('/api/v1/appointments')
+      .set('Authorization', `Bearer ${patientAToken}`)
+      .send({
+        doctorId: doctor.id,
+        facilityId: facility.id,
+        slotStart: '2026-12-15T10:30:00.000Z',
+        slotEnd: '2026-12-15T11:00:00.000Z',
+        reasonForVisit: 'Checkup',
+      });
+    expect(bookReschedRes.status).toBe(201);
+    const reschedSourceId = bookReschedRes.body.data.id;
+
+    await request(app)
+      .patch(`/api/v1/appointments/${reschedSourceId}/confirm`)
+      .set('Authorization', `Bearer ${doctorToken}`);
+
+    const rescheduleRes = await request(app)
+      .post(`/api/v1/appointments/${reschedSourceId}/reschedule`)
+      .set('Authorization', `Bearer ${patientAToken}`)
+      .send({
+        slotStart: '2026-12-15T11:00:00.000Z',
+        slotEnd: '2026-12-15T11:30:00.000Z',
+        reason: 'Need new time',
+      });
+    expect(rescheduleRes.status).toBe(201);
+    expect(rescheduleRes.body.data.status).toBe('pending');
+    expect(rescheduleRes.body.data.reschedule_of).toBe(reschedSourceId);
+    expect(rescheduleRes.body.data.reschedule_count).toBe(1);
+
+    const historyRows = await db('appointment_status_history')
+      .whereIn('appointment_id', [reschedSourceId, rescheduleRes.body.data.id])
+      .orderBy('id', 'asc');
+    expect(historyRows.length).toBeGreaterThanOrEqual(4);
   });
 });

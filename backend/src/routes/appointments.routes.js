@@ -6,7 +6,8 @@ const {
   appointmentIdParamValidator,
   slotsQueryValidator,
   createAppointmentValidator,
-  cancelAppointmentValidator,
+  reasonBodyValidator,
+  rescheduleAppointmentValidator,
   listAppointmentsValidator,
 } = require('../validators/appointments.validator');
 const appointmentsController = require('../controllers/appointments.controller');
@@ -34,8 +35,15 @@ router.patch(
   appointmentsController.confirm
 );
 router.patch(
+  '/:id/reject',
+  authorizeRoles('doctor', 'admin'),
+  reasonBodyValidator,
+  validate,
+  appointmentsController.reject
+);
+router.patch(
   '/:id/cancel',
-  cancelAppointmentValidator,
+  reasonBodyValidator,
   validate,
   appointmentsController.cancel
 );
@@ -45,6 +53,19 @@ router.patch(
   appointmentIdParamValidator,
   validate,
   appointmentsController.complete
+);
+router.patch(
+  '/:id/no-show',
+  authorizeRoles('doctor', 'admin'),
+  appointmentIdParamValidator,
+  validate,
+  appointmentsController.noShow
+);
+router.post(
+  '/:id/reschedule',
+  rescheduleAppointmentValidator,
+  validate,
+  appointmentsController.reschedule
 );
 
 module.exports = router;

@@ -39,8 +39,32 @@ const createAppointmentValidator = [
     .isLength({ max: 500 }),
 ];
 
-const cancelAppointmentValidator = [
+const reasonBodyValidator = [
   ...appointmentIdParamValidator,
+  body('reason')
+    .optional()
+    .isString()
+    .trim()
+    .isLength({ max: 500 }),
+];
+
+const rescheduleAppointmentValidator = [
+  ...appointmentIdParamValidator,
+  body('facilityId')
+    .optional()
+    .isUUID()
+    .withMessage('facilityId must be a valid UUID'),
+  body('slotStart')
+    .isISO8601()
+    .withMessage('slotStart must be a valid ISO-8601 timestamp'),
+  body('slotEnd')
+    .isISO8601()
+    .withMessage('slotEnd must be a valid ISO-8601 timestamp'),
+  body('reasonForVisit')
+    .optional()
+    .isString()
+    .trim()
+    .isLength({ max: 500 }),
   body('reason')
     .optional()
     .isString()
@@ -65,6 +89,7 @@ module.exports = {
   appointmentIdParamValidator,
   slotsQueryValidator,
   createAppointmentValidator,
-  cancelAppointmentValidator,
+  reasonBodyValidator,
+  rescheduleAppointmentValidator,
   listAppointmentsValidator,
 };

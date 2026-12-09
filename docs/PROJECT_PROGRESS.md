@@ -293,3 +293,27 @@ Next Task: Run syntax check and npm test inside backend/ to verify all 5 test su
 Phase 4.3 Status: Implemented and verified (5/5 test suites passed, 10/10 tests passed); patients.user_id PK, fallback patient profile creation, and appointment_status enum 'approved' confirmed.
 
 Next Step: Commit Phase 4.3 changes on master and inspect any remaining tables/routes needed for the next phase (e.g., reject, reschedule, reviews, notifications, or admin/facility workflows).
+Phase 4.3 Status: Committed at da3ee7d (feat(phase-4.3): implement slot discovery, appointment booking, and integration tests).
+
+Current Phase: Moving to Phase 4.4 — Extended Appointment Lifecycle (reject, reschedule, no_show) & Patient/Facility/Doctor Workflows.
+Phase 4.4 (Batch 6A) Status: Syntax verified (BATCH_6A_SYNTAX_OK) and tests/integration/appointments.test.js passing (1/1 test suite, 1/1 test).
+
+Next Task: Expand tests/integration/appointments.test.js to test reject, no-show, and reschedule endpoints (or run the full npm test suite).
+Current Phase: Phase 4.4 — Extended Appointment Lifecycle (reject, no-show, reschedule) added to appointments.*.
+
+Next Task: Run syntax verification on the updated appointments.* files.
+Phase 4.4 (Batch 6A) Test Fix: Updated tests/integration/appointments.test.js so reschedule runs on an approved appointment (reschedSourceId) while asserting 409 INVALID_TRANSITION when attempting to reschedule a no_show appointment.
+
+Next Task: Run npx jest tests/integration/appointments.test.js --runInBand --detectOpenHandles and paste the output.
+Phase 4.4 (Batch 6A) Status: Complete and verified (tests/integration/appointments.test.js passing 2/2 tests covering slot discovery, double-booking conflict 409, RBAC 403, confirm, complete, reject, no_show, invalid no_show reschedule 409, and reschedule with status history).
+
+Next Task: Move to Phase 4.4 (Batch 6B) — implement reviews, complaints, and notifications modules.
+Phase 4.4 (Batch 6A) Status: Verified (5/5 test suites, 11/11 tests passing via npm test).
+
+Next Task: Move to Phase 4.4 (Batch 6B) — inspect src/app.js and src/routes wiring before building the reviews, complaints, and notifications modules.
+Route Wiring Verified: src/app.js mounts /api/v1/auth, /api/v1 (directoryRoutes), and /api/v1/appointments (appointmentsRoutes).
+
+Next Task: Commit Batch 6A (appointments extended lifecycle and tests) or start Batch 6B (reviews module).
+Phase 4.4 (Batch 6A) Completed: Extended appointments lifecycle (PATCH /:id/reject, PATCH /:id/no-show, POST /:id/reschedule) and verified all 5 test suites (11/11 tests passing).
+
+Next Milestone: Phase 4.4 (Batch 6B) — reviews, complaints, and notifications APIs.

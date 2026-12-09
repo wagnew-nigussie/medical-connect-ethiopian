@@ -20,13 +20,18 @@ async function getDoctorTimeOffOverlapping(doctorId, rangeStart, rangeEnd) {
     .andWhere('end_at', '>', rangeStart);
 }
 
-async function getBookedAppointmentsOverlapping(doctorId, rangeStart, rangeEnd, trx = db) {
-  return trx('appointments')
+async function getBookedAppointmentsOverlapping(doctorId, rangeStart, rangeEnd, trx = db, excludeId = null) {
+  const query = trx('appointments')
     .where('doctor_id', doctorId)
-    .whereNotIn('status', ['cancelled', 'rejected', 'no_show'])
+    .whereNotIn('status', ['cancelled', 'rejected', 'no_show', 'expired'])
     .andWhere('slot_start', '<', rangeEnd)
-    .andWhere('slot_end', '>', rangeStart)
-    .select('id', 'slot_start', 'slot_end', 'status', 'facility_id');
+    .andWhere('slot_end', '>', rangeStart);
+
+  if (excludeId) {
+    query.andWhereNot('id', excludeId);
+  }
+
+  return query.select('id', 'slot_start', 'slot_end', 'status', 'facility_id');
 }
 
 async function findPatientIdByUserId(userId, trx = db) {
